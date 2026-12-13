@@ -66,3 +66,30 @@ CI запускает эти же проверки на push/PR. E2E подни�
 | Мои билеты | ошибка | `/tickets?state=error` | «Не удалось загрузить билеты» и кнопка «Повторить» |
 
 Форм с отправкой на этих экранах пока нет: кнопка «Забронировать» заработает на КТ-3, тогда появятся состояния «ошибка» и «успех» отправки.
+
+## Своя база Supabase (КТ-3)
+
+Без базы стартовая сборка запускается, но афиша покажет ошибку загрузки. Чтобы поднять проект целиком:
+
+1. Зарегистрируйтесь на https://supabase.com (Continue with GitHub) и создайте проект: **New project**, регион Europe, пароль базы сохраните в менеджере паролей. Галочку «Grant API access to new tables automatically» не ставьте — права выдаёт миграция.
+2. Скопируйте `.env.example` в `.env.local` (`copy .env.example .env.local` в PowerShell) и заполните `NEXT_PUBLIC_SUPABASE_URL` (Project URL) и `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Project Settings → API Keys → Publishable key, `sb_publishable_…`). Secret key не нужен.
+3. Примените миграции (Project Ref — часть адреса панели после `/project/`):
+
+   ```text
+   npx supabase login
+   npx supabase link --project-ref ВАШ_PROJECT_REF
+   npx supabase db push --remote --dry-run
+   npx supabase db push --remote --yes
+   ```
+
+   Создадутся таблицы `profiles`, `events`, `seats`, `bookings`, правила RLS и три концерта по 96 мест (см. `docs/schema.md`).
+4. Тестовые пользователи: Authentication → Users → **Add user → Create new user**, галочка **Auto Confirm User**. Нужны три: `viewer.a@example.com`, `viewer.b@example.com` (зрители) и `organizer@example.com`.
+5. Роль организатора — в SQL Editor панели Supabase:
+
+   ```sql
+   update public.profiles set role = 'organizer'
+   where id = (select id from auth.users where email = 'organizer@example.com');
+   ```
+
+6. `npm run dev` → http://localhost:3000, войдите под любым из аккаунтов.
+7. Проверка доступа в обход интерфейса: допишите в `.env.local` строки `SECURITY_A_EMAIL`, `SECURITY_A_PASSWORD`, `SECURITY_B_…`, `SECURITY_ORG_…` (пароли — в двойных кавычках) и запустите `node --env-file=.env.local scripts/security-check.mjs`; протокол появится в `docs/security-requests.md`.
