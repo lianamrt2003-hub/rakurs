@@ -7,6 +7,8 @@ export type EventItem = {
   startsAt: string;
   /** Минимальная цена билета, ₽ */
   priceFrom: number;
+  /** Короткое описание для экрана «Мероприятие» */
+  description: string;
 };
 
 // Концерты из макета «Ракурс», кадр «0а. Афиша» на странице «Курсовая».
@@ -17,6 +19,7 @@ export const events: EventItem[] = [
     venue: "Концертный зал «Останкино»",
     startsAt: "2026-12-26T21:00:00+03:00",
     priceFrom: 1500,
+    description: "Кавер-группа играет русские и зарубежные песни, которые все знают наизусть. Два часа без антракта.",
   },
   {
     id: "new-year-jazz",
@@ -24,6 +27,7 @@ export const events: EventItem[] = [
     venue: "Московский дом музыки",
     startsAt: "2026-12-25T20:00:00+03:00",
     priceFrom: 2000,
+    description: "Джазовый квинтет и праздничная программа: стандарты, новогодние песни и импровизации.",
   },
   {
     id: "film-music-orchestra",
@@ -31,6 +35,7 @@ export const events: EventItem[] = [
     venue: "Концертный зал «Зарядье»",
     startsAt: "2026-12-24T19:30:00+03:00",
     priceFrom: 1800,
+    description: "Камерный оркестр исполняет музыку из известных фильмов — от классики до саундтреков последних лет.",
   },
 ];
 
@@ -61,4 +66,9 @@ export function formatPriceFrom(rub: number): string {
 /** Концерты по возрастанию даты: ближайший первым */
 export function sortByDate(items: EventItem[]): EventItem[] {
   return [...items].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+}
+
+/** Концерт по id из адреса /events/<id>; undefined, если такого нет */
+export function getEvent(id: string): EventItem | undefined {
+  return events.find((event) => event.id === id);
 }
