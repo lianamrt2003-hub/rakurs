@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Onest } from "next/font/google";
+import { AuthProvider } from "@/lib/auth";
 import "./globals.css";
 
 // Шрифт Onest из UI-кита. next/font встроен в Next.js — новый пакет не нужен.
@@ -16,7 +17,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ru" className={onest.variable}>
-      <body>{children}</body>
+      <body>
+        <AuthProvider>{children}</AuthProvider>
+      </body>
     </html>
   );
 }

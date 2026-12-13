@@ -1,25 +1,24 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { formatEventDate } from "@/lib/events";
-import type { Ticket } from "@/lib/tickets";
+import type { BookingView } from "@/lib/data";
 
-// Карточка билета (ticket-list-item из UI-кита). Предстоящий билет ведёт на экран концерта.
-export function TicketCard({ ticket, past }: { ticket: Ticket; past: boolean }) {
-  const card = (
-    <article className="rounded-card border border-line bg-ticket p-4 transition-colors hover:border-line-control">
-      <h2 className="text-body font-semibold text-ink">{ticket.title}</h2>
+// Карточка билета (ticket-list-item из UI-кита). Название ведёт на экран концерта,
+// а действия (сменить место, отменить) экран передаёт через children.
+export function TicketCard({ booking, past, children }: { booking: BookingView; past: boolean; children?: ReactNode }) {
+  return (
+    <article className="rounded-card border border-line bg-ticket p-4">
+      <h2 className="text-body font-semibold text-ink">
+        {past ? booking.event.title : <Link href={`/events/${booking.event.id}`} className="hover:text-secondary">{booking.event.title}</Link>}
+      </h2>
       <p className="mt-1 text-caption text-secondary">
-        {formatEventDate(ticket.startsAt)}, {ticket.venue}
+        {formatEventDate(booking.event.startsAt)}, {booking.event.venue}
       </p>
       <p className="mt-3 inline-flex rounded-tag bg-control px-3 py-1 text-caption text-ink">
-        Ряд {ticket.row}, место {ticket.number}
+        Ряд {booking.row}, место {booking.number}
       </p>
       {past && <p className="mt-2 text-small text-secondary">Концерт прошёл</p>}
+      {children && <div className="mt-4 flex flex-wrap gap-2">{children}</div>}
     </article>
-  );
-  if (past) return card;
-  return (
-    <Link href={`/events/${ticket.eventId}`} className="block rounded-card">
-      {card}
-    </Link>
   );
 }

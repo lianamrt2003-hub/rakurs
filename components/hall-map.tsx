@@ -1,6 +1,5 @@
 "use client";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useState, type ReactNode } from "react";
 import { SeatView } from "@/components/seat-view";
 import { ZONES, formatRub, priceBreakdown, type Seat } from "@/lib/hall";
 
@@ -18,7 +17,15 @@ function seatLabel(seat: Seat) {
   return `Ряд ${seat.row}, место ${seat.number}, ${formatRub(seat.price)}, ${status}`;
 }
 
-export function HallMap({ seats }: { seats: Seat[] }) {
+// Схема зала. Что делать с выбранным местом (забронировать, перенести, войти),
+// решает экран через renderAction — так одна схема служит и брони, и переносу.
+export function HallMap({
+  seats,
+  renderAction,
+}: {
+  seats: Seat[];
+  renderAction: (seat: Seat) => ReactNode;
+}) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [onlyGood, setOnlyGood] = useState(false);
   const selected = seats.find((seat) => seat.id === selectedId) ?? null;
@@ -46,7 +53,11 @@ export function HallMap({ seats }: { seats: Seat[] }) {
           {ZONES.map((zone) => (
             <div key={zone.label} className="space-y-1">
               <p className="pt-2 text-small text-secondary">
-                {zone.label}, {formatRub(zone.price)}
+                {zone.label}
+                {(() => {
+                  const price = seats.find((seat) => seat.row === zone.rows[0])?.price;
+                  return price ? `, ${formatRub(price)}` : "";
+                })()}
               </p>
               {zone.rows.map((row) => (
                 <div key={row}>
@@ -126,10 +137,7 @@ export function HallMap({ seats }: { seats: Seat[] }) {
                 );
               })()}
             </dl>
-            <Button type="button" className="w-full" disabled>
-              Забронировать
-            </Button>
-            <p className="text-small text-secondary">Бронь заработает после подключения базы данных (КТ-3).</p>
+            {renderAction(selected)}
           </div>
         ) : (
           <p className="rounded-panel bg-surface p-4 text-body text-secondary">
