@@ -21,9 +21,10 @@ function TabIcon({ id }: { id: Tab }) {
 }
 
 // Каркас экрана: шапка, содержимое и нижнее меню (на телефоне) или меню в шапке (от 768 px).
+// Нижнее меню sticky, а не fixed: прилипает к низу экрана, но не перекрывает конец страницы.
 export function AppShell({ active, children }: { active: Tab; children: ReactNode }) {
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen flex-col">
       <header className="border-b border-line">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 md:px-6">
           <Link href="/afisha" className="text-title font-bold text-ink">Ракурс</Link>
@@ -37,8 +38,8 @@ export function AppShell({ active, children }: { active: Tab; children: ReactNod
           </nav>
         </div>
       </header>
-      <main id="main" className="mx-auto max-w-6xl px-4 pt-6 pb-28 md:px-6 md:pb-12">{children}</main>
-      <nav aria-label="Нижнее меню" className="fixed inset-x-0 bottom-0 border-t border-line bg-surface md:hidden">
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-8 md:px-6 md:pb-12">{children}</main>
+      <nav aria-label="Нижнее меню" className="sticky bottom-0 border-t border-line bg-surface md:hidden">
         <ul className="flex">
           {tabs.map((tab) => (
             <li key={tab.id} className="flex-1">
