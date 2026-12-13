@@ -1,27 +1,67 @@
 @import "tailwindcss";
+
+/* Токены из UI-кита «Ракурс» (Figma, страница «Курсовая», раздел «UI-кит «Ракурс»»).
+   В скобках — имя переменной или стиля в UI-ките. */
 @theme {
- --color-primary: #a5422b;
- --color-primary-hover: #86351f;
- --color-on-primary: #ffffff;
- --color-surface: #ffffff;
- --color-canvas: #f7f5f2;
- --color-muted: #eee9e2;
- --color-line: #d8d1c8;
- --color-ink: #25231f;
- --color-secondary: #625b52;
- --color-danger: #a52121;
- --color-success: #276445;
- --radius-control: 0.65rem;
- --radius-card: 1.1rem;
- --text-display: clamp(2rem, 5vw, 3.6rem);
- --text-title: 1.5rem;
- --text-body: 1rem;
- --text-caption: 0.875rem;
- --shadow-card: 0 5px 25px rgb(37 35 31 / 0.05);
+  /* Шрифт (text/*: Onest) */
+  --font-sans: var(--font-onest), Arial, sans-serif;
+
+  /* Фоны */
+  --color-canvas: #0b0b0b;    /* bg/page → gray-950 */
+  --color-surface: #161616;   /* bg/panel → gray-900 */
+  --color-control: #1e1e1e;   /* bg/control → gray-850 */
+  --color-elevated: #262626;  /* bg/elevated → gray-800 */
+  --color-ticket: #292929;    /* bg/ticket-card → gray-775 */
+
+  /* Текст */
+  --color-ink: #f0eee9;       /* text/primary → gray-50 */
+  --color-secondary: #97948f; /* text/secondary → gray-400 */
+  --color-disabled: #6b6b6b;  /* text/disabled → gray-500 */
+  --color-on-primary: #ffffff;/* text/on-accent → white */
+  --color-danger: #ff6b6b;    /* text/error, border/error → red-400 */
+
+  /* Акцент */
+  --color-primary: #d72346;       /* accent/default → burgundy-500 */
+  --color-primary-hover: #b81d3b; /* accent/pressed → burgundy-600 */
+
+  /* Границы */
+  --color-line: #2a2a2a;          /* border/default → gray-750 */
+  --color-line-control: #6b6b6b;  /* border/control → gray-500 */
+
+  /* Места на схеме зала */
+  --color-seat-free: #ffffff;        /* seat/free */
+  --color-seat-taken: #1e1e1e;       /* seat/taken */
+  --color-seat-taken-mark: #97948f;  /* seat/taken-mark */
+  --color-seat-selected: #d72346;    /* seat/selected */
+  --color-seat-column: #97948f;      /* seat/column */
+
+  /* Размеры текста (text/display … text/small) */
+  --text-display: 1.625rem;           /* 26 px */
+  --text-display--line-height: 2rem;  /* 32 px */
+  --text-title: 1.375rem;             /* 22 px */
+  --text-title--line-height: 1.75rem; /* 28 px */
+  --text-body: 1rem;                  /* 16 px */
+  --text-body--line-height: 1.5rem;   /* 24 px */
+  --text-caption: 0.875rem;           /* 14 px */
+  --text-caption--line-height: 1.25rem; /* 20 px */
+  --text-small: 0.75rem;              /* 12 px */
+  --text-small--line-height: 1.125rem;/* 18 px */
+
+  /* Радиусы */
+  --radius-seat: 0.3125rem;   /* seat/radius → 5 */
+  --radius-skeleton: 0.5rem;  /* skeleton/radius → 8 */
+  --radius-control: 0.75rem;  /* button/radius, field/radius → 12 */
+  --radius-tag: 0.875rem;     /* tag/radius, stage/radius → 14 */
+  --radius-card: 1rem;        /* card/radius → 16 */
+  --radius-dialog: 1.25rem;   /* dialog/radius → 20 */
+  --radius-chip: 1.375rem;    /* chip/radius, icon-button/radius → 22 */
+  --radius-panel: 1.5rem;     /* panel/radius → 24 */
 }
-body { margin: 0; background: var(--color-canvas); color: var(--color-ink); font-family: Arial, sans-serif; }
+
+body { margin: 0; background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); }
 * { box-sizing: border-box; }
 button, input, select, textarea { font: inherit; }
-input, select, textarea { width:100%; border:1px solid var(--color-line); border-radius:var(--radius-control); padding:0.7rem; background:var(--color-surface); }
+input, select, textarea { width: 100%; border: 1px solid var(--color-line-control); border-radius: var(--radius-control); padding: 0.875rem 1rem; background: var(--color-control); color: var(--color-ink); }
 a, button { touch-action: manipulation; }
-label { display:block; }
+label { display: block; }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
