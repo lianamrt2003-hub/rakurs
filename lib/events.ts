@@ -52,10 +52,9 @@ export function formatEventDate(iso: string): string {
   return `${weekday}, ${day} ${MONTHS[month - 1]}, ${time.slice(0, 5)}`;
 }
 
-/** 1500 → "от 1 500 ₽" (с неразрывными пробелами, чтобы цена не переносилась) */
+/** Цена через встроенный форматтер валюты */
 export function formatPriceFrom(rub: number): string {
-  const digits = String(rub).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-  return `от ${digits} ₽`;
+  return new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB" }).format(rub);
 }
 
 /** Концерты по возрастанию даты: ближайший первым */
