@@ -8,10 +8,12 @@ export default defineConfig({
   use: { baseURL: "http://127.0.0.1:3100", trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "npm run dev -- --hostname 127.0.0.1 --port 3100",
+    // Тесты идут на готовой сборке: next dev на лету иногда отдаёт
+    // «Unexpected end of JSON input» и роняет случайные тесты.
+    command: "npm run build && npm run start -- --hostname 127.0.0.1 --port 3100",
     url: "http://127.0.0.1:3100",
-    reuseExistingServer: !process.env.CI,
-    timeout: 120000,
+    reuseExistingServer: false,
+    timeout: 240000,
     env: { COURSE_DEMO: "true", LLM_MODE: "fixture" },
   },
 });
