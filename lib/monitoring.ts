@@ -5,7 +5,7 @@ import * as Sentry from "@sentry/nextjs";
 
 export const GLITCHTIP_DSN = "https://5758be14da8b4678bf5c928122f4f8ea@app.glitchtip.com/30547";
 
-type Area = "load" | "booking";
+type Area = "load" | "booking" | "llm";
 type DbError = { code?: string; message?: string } | null | undefined;
 
 // Отказы, которые база выдаёт по правилам продукта: лимит, место заняли, концерт прошёл.
