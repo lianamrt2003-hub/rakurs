@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { cancelBooking, fetchMyBookings, type BookingView } from "@/lib/data";
 import type { DemoState } from "@/lib/demo-state";
 import { bookingErrorMessage, loadErrorMessage } from "@/lib/errors";
+import { reportError } from "@/lib/monitoring";
 
 type Props = { forced: DemoState | null; tab: "upcoming" | "past"; done: string | null };
 
@@ -37,6 +38,7 @@ export function TicketsScreen({ forced, tab, done }: Props) {
       })
       .catch((e) => {
         if (cancelled) return;
+        reportError(e, "load", { screen: "tickets" });
         setErrorText(loadErrorMessage(e));
         setLoad("error");
       });
@@ -53,6 +55,7 @@ export function TicketsScreen({ forced, tab, done }: Props) {
       setList((rows) => rows.filter((b) => b.id !== id));
       setNotice("Бронь отменена — место снова свободно.");
     } catch (e) {
+      reportError(e, "booking", { action: "cancel" });
       setActionError(bookingErrorMessage(e as { code?: string; message?: string }));
     } finally {
       setBusyId(null);

@@ -22,6 +22,6 @@ export default defineConfig({
     url: "http://127.0.0.1:3100",
     reuseExistingServer: false,
     timeout: 240000,
-    env: { COURSE_DEMO: "true", LLM_MODE: "fixture" },
+    env: { COURSE_DEMO: "true", LLM_MODE: "fixture", NEXT_PUBLIC_DISABLE_MONITORING: "true" },
   },
 });

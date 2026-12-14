@@ -5,6 +5,7 @@ import { StateView } from "@/components/state-view";
 import { fetchUpcomingEvents } from "@/lib/data";
 import type { DemoState } from "@/lib/demo-state";
 import { loadErrorMessage } from "@/lib/errors";
+import { reportError } from "@/lib/monitoring";
 import type { EventItem } from "@/lib/events";
 
 // Список концертов из базы. Состояние берётся из настоящего ответа;
@@ -24,6 +25,7 @@ export function AfishaList({ forced }: { forced: DemoState | null }) {
       })
       .catch((e) => {
         if (cancelled) return;
+        reportError(e, "load", { screen: "afisha" });
         setErrorText(loadErrorMessage(e));
         setLoad("error");
       });

@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { createBooking, fetchEvent, fetchHall, moveBooking } from "@/lib/data";
 import type { DemoState } from "@/lib/demo-state";
 import { bookingErrorMessage, loadErrorMessage } from "@/lib/errors";
+import { reportError } from "@/lib/monitoring";
 import { formatEventDate, type EventItem } from "@/lib/events";
 import type { Seat } from "@/lib/hall";
 
@@ -48,6 +49,7 @@ export function EventScreen({ eventId, forced, moveId }: Props) {
         setLoad("success");
       } catch (e) {
         if (cancelled) return;
+        reportError(e, "load", { screen: "event", eventId });
         setErrorText(loadErrorMessage(e as { message?: string }));
         setLoad("error");
       }
@@ -79,6 +81,7 @@ export function EventScreen({ eventId, forced, moveId }: Props) {
         router.push("/tickets?done=booked");
       }
     } catch (e) {
+      reportError(e, "booking", { action: moveId ? "move" : asGuest ? "guest-create" : "create", eventId, seatRow: seat.row, seatNumber: seat.number });
       setMessage(bookingErrorMessage(e as { code?: string; message?: string }));
       try {
         await reloadHall();
