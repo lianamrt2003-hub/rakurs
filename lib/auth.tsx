@@ -13,12 +13,17 @@ type AuthState = {
   profile: Profile | null;
   /** Возвращает текст ошибки на языке интерфейса или null при успехе */
   signIn: (email: string, password: string) => Promise<string | null>;
+  /** Регистрация: error — текст ошибки; needsConfirm — Supabase ждёт подтверждения почты */
+  signUp: (email: string, password: string) => Promise<{ error: string | null; needsConfirm: boolean }>;
+  /** Гость без регистрации: Supabase создаёт анонимного пользователя, брони живут в этом браузере */
+  isAnonymous: boolean;
+  signInAsGuest: () => Promise<string | null>;
   signOut: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
 
-// Вход через Supabase Auth. Роль берётся из таблицы profiles (её нельзя изменить через API),
+// Вход и регистрация через Supabase Auth. Роль берётся из таблицы profiles (её нельзя изменить через API),
 // а не из user_metadata или localStorage, которые пользователь может подменить.
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthState["status"]>("loading");
@@ -63,12 +68,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  // Профиль с ролью «зритель» создаёт триггер on_auth_user_created в базе — роль отсюда не передаём.
+  async function signUp(email: string, password: string) {
+    try {
+      const { data, error } = await getSupabase().auth.signUp({ email, password });
+      if (error) return { error: authErrorMessage(error), needsConfirm: false };
+      return { error: null, needsConfirm: !data.session };
+    } catch (e) {
+      return { error: authErrorMessage(e as { message?: string }), needsConfirm: false };
+    }
+  }
+
+  async function signInAsGuest() {
+    try {
+      const { error } = await getSupabase().auth.signInAnonymously();
+      return error ? authErrorMessage(error) : null;
+    } catch (e) {
+      return authErrorMessage(e as { message?: string });
+    }
+  }
+
   async function signOut() {
     await getSupabase().auth.signOut();
   }
 
   return (
-    <AuthContext.Provider value={{ status, session, profile, signIn, signOut }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ status, session, profile, signIn, signUp, isAnonymous: Boolean(session?.user.is_anonymous), signInAsGuest, signOut }}>{children}</AuthContext.Provider>
   );
 }
 

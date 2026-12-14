@@ -30,7 +30,16 @@ export function authErrorMessage(err: AnyError): string {
   const t = text(err);
   if (isNetworkError(err)) return "Нет связи с сервером. Проверьте интернет и попробуйте снова.";
   if (/invalid login credentials/i.test(t)) return "Неверная почта или пароль. Проверьте их и попробуйте снова.";
-  if (/email not confirmed/i.test(t)) return "Почта не подтверждена. Обратитесь к организатору.";
+  if (/email not confirmed/i.test(t)) return "Почта не подтверждена. Откройте письмо от Ракурса и нажмите ссылку в нём.";
+  if (/already registered|already been registered|user_already_exists/i.test(t))
+    return "Эта почта уже зарегистрирована. Войдите с её паролем.";
+  if (/password should|weak_password|weak password/i.test(t))
+    return "Пароль слишком простой: нужно не меньше 6 символов.";
+  if (/anonymous sign-ins are disabled|anonymous_provider_disabled/i.test(t))
+    return "Бронь без регистрации сейчас недоступна. Войдите или зарегистрируйтесь.";
+  if (/signups? not allowed|signup_disabled/i.test(t)) return "Регистрация сейчас закрыта. Попробуйте позже.";
+  if (/email_address_invalid|invalid.*email|email.*invalid/i.test(t))
+    return "Похоже, в адресе почты ошибка. Проверьте его.";
   if (/rate limit|too many/i.test(t)) return "Слишком много попыток. Подождите минуту и попробуйте снова.";
   return "Не удалось войти. Попробуйте ещё раз через минуту.";
 }

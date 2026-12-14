@@ -18,7 +18,7 @@ type Props = { eventId: string; forced: DemoState | null; moveId: string | null 
 // Проверки «место свободно», «не больше 3 мест», «концерт не прошёл» делает база;
 // здесь мы только показываем её ответ понятными словами.
 export function EventScreen({ eventId, forced, moveId }: Props) {
-  const { status } = useAuth();
+  const { status, signInAsGuest } = useAuth();
   const router = useRouter();
   const [load, setLoad] = useState<"loading" | "error" | "missing" | "success">("loading");
   const [event, setEvent] = useState<EventItem | null>(null);
@@ -57,10 +57,20 @@ export function EventScreen({ eventId, forced, moveId }: Props) {
     };
   }, [eventId]);
 
-  async function act(seat: Seat) {
+  async function act(seat: Seat, asGuest = false) {
     setBusy(true);
     setMessage(null);
     try {
+      // Бронь без регистрации: сначала Supabase создаёт анонимного пользователя,
+      // дальше бронь идёт тем же путём и с теми же проверками в базе.
+      if (asGuest) {
+        const err = await signInAsGuest();
+        if (err) {
+          setMessage(err);
+          setBusy(false);
+          return;
+        }
+      }
       if (moveId) {
         await moveBooking(moveId, seat.id);
         router.push("/tickets?done=moved");
@@ -87,10 +97,16 @@ export function EventScreen({ eventId, forced, moveId }: Props) {
       const back = `/events/${eventId}${moveId ? `?move=${moveId}` : ""}`;
       return (
         <>
-          <Button asChild className="w-full">
+          <Button type="button" className="w-full" disabled={busy || seat.taken} onClick={() => act(seat, true)}>
+            {busy ? "Сохраняем…" : "Забронировать без регистрации"}
+          </Button>
+          <Button asChild variant="outline" className="w-full">
             <Link href={`/login?next=${encodeURIComponent(back)}`}>Войти, чтобы забронировать</Link>
           </Button>
-          <p className="text-small text-secondary">Бронь доступна после входа по почте и паролю.</p>
+          <p className="text-small text-secondary">
+            Без регистрации билет сохранится в этом браузере. С аккаунтом — откроется на любом устройстве.
+          </p>
+          {message && <p role="alert" className="text-caption text-danger">{message}</p>}
         </>
       );
     }

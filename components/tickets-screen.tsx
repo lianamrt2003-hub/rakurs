@@ -14,7 +14,7 @@ type Props = { forced: DemoState | null; tab: "upcoming" | "past"; done: string 
 // «Мои билеты»: чтение своих броней (select), перенос — ссылка на схему зала (update),
 // отмена с подтверждением (delete). Чужие брони сюда не попадут: их не отдаст RLS.
 export function TicketsScreen({ forced, tab, done }: Props) {
-  const { status, session } = useAuth();
+  const { status, session, isAnonymous } = useAuth();
   const userId = session?.user.id ?? null;
   const [load, setLoad] = useState<"loading" | "error" | "success">("loading");
   const [list, setList] = useState<BookingView[]>([]);
@@ -64,10 +64,17 @@ export function TicketsScreen({ forced, tab, done }: Props) {
     return (
       <section aria-label="Нужен вход" className="max-w-xl space-y-4 py-6">
         <h2 className="text-title font-semibold text-ink">Войдите, чтобы увидеть свои билеты</h2>
-        <p className="text-body text-secondary">Брони хранятся в вашем аккаунте. После входа они появятся здесь.</p>
-        <Button asChild>
-          <Link href="/login?next=%2Ftickets">Войти</Link>
-        </Button>
+        <p className="text-body text-secondary">
+          Брони хранятся в вашем аккаунте. После входа они появятся здесь. А забронировать можно и без регистрации — прямо со схемы зала.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild>
+            <Link href="/login?next=%2Ftickets">Войти</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/afisha">К афише</Link>
+          </Button>
+        </div>
       </section>
     );
   }
@@ -89,6 +96,11 @@ export function TicketsScreen({ forced, tab, done }: Props) {
         <p role="status" className="mb-4 rounded-card bg-control p-3 text-body text-ink">{notice}</p>
       )}
       {actionError && <p role="alert" className="mb-4 text-caption text-danger">{actionError}</p>}
+      {isAnonymous && !forced && (
+        <p className="mb-4 rounded-card border border-line p-3 text-caption text-secondary">
+          Вы бронируете без регистрации: билеты сохранены только в этом браузере. Не очищайте его до концерта.
+        </p>
+      )}
       <StateView
         state={state}
         loadingLabel="Загружаем ваши билеты…"

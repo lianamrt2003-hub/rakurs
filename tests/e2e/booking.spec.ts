@@ -14,7 +14,6 @@ test.beforeAll(() => {
     throw new Error("В CI нет секретов E2E_EMAIL и E2E_PASSWORD — ключевой сценарий не проверен.");
   }
 });
-test.skip(!email || !password, "Нет тестового аккаунта: добавьте E2E_EMAIL и E2E_PASSWORD в .env.local");
 
 // «Ряд 1, место 1» не должен совпадать с «Ряд 1, место 10»
 const seatText = (row: string, num: string) => new RegExp(`Ряд ${row}, место ${num}(?!\\d)`);
@@ -49,17 +48,35 @@ async function cancelAllBookings(page: Page) {
   }
 }
 
-test("гость видит место и цену, но для брони его просят войти", async ({ page }) => {
+test("гость видит место и цену и может войти или бронировать без регистрации", async ({ page }) => {
   await page.goto("/afisha");
   await page.getByRole("article").first().click();
   await expect(page).toHaveURL(/\/events\/[^/?]+$/);
   await freeSeats(page).first().click();
   await expect(page.getByText("Сервисный сбор 15%")).toBeVisible();
   await expect(page.getByRole("link", { name: "Войти, чтобы забронировать" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Забронировать" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Забронировать без регистрации" })).toBeVisible();
+});
+
+test("гость бронирует без регистрации и отменяет бронь", async ({ page }) => {
+  await page.goto("/afisha");
+  await page.getByRole("article").first().click();
+  const seat = await readSeat(page, 0);
+  await seat.seat.click();
+  await page.getByRole("button", { name: "Забронировать без регистрации" }).click();
+  await expect(page).toHaveURL(/\/tickets\?done=booked$/);
+  await expect(page.getByText("билеты сохранены только в этом браузере")).toBeVisible();
+  const tickets = page.getByRole("list", { name: "Билеты" }).getByRole("article");
+  await expect(tickets).toHaveCount(1);
+  await expect(tickets.first()).toContainText(seatText(seat.row, seat.num));
+  // Убираем за собой: место снова свободно
+  await tickets.first().getByRole("button", { name: "Отменить бронь" }).click();
+  await tickets.first().getByRole("button", { name: "Да, отменить" }).click();
+  await expect(page.getByRole("heading", { name: "У вас пока нет билетов" })).toBeVisible();
 });
 
 test("зритель бронирует место, меняет его и отменяет бронь", async ({ page }) => {
+  test.skip(!email || !password, "Нет тестового аккаунта: добавьте E2E_EMAIL и E2E_PASSWORD в .env.local");
   await signIn(page);
   await cancelAllBookings(page);
 

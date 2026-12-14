@@ -25,4 +25,12 @@ describe("ошибки базы переводятся на язык интер�
       "Неверная почта или пароль. Проверьте их и попробуйте снова.",
     );
   });
+  it("регистрация: почта уже занята", () => {
+    expect(authErrorMessage({ code: "user_already_exists", message: "User already registered" })).toBe(
+      "Эта почта уже зарегистрирована. Войдите с её паролем.",
+    );
+  });
+  it("регистрация: слабый пароль", () => {
+    expect(authErrorMessage({ message: "Password should be at least 6 characters." })).toContain("не меньше 6 символов");
+  });
 });
