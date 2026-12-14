@@ -3,7 +3,7 @@
 // Ключ берётся из .env.local и в файл с результатами не попадает.
 import { writeFile } from "node:fs/promises";
 import { createClient } from "@supabase/supabase-js";
-import { buildMessages, parseModelAnswer, PROMPT_VERSION } from "../lib/seat-picker.ts";
+import { applyConstraints, buildMessages, noMatchAnswer, parseModelAnswer, PROMPT_VERSION, readConstraints } from "../lib/seat-picker.ts";
 
 process.loadEnvFile(".env.local");
 const EVENT_ID = "live-music-evening";
@@ -36,11 +36,19 @@ for (const [i, q] of QUERIES.entries()) {
   let raw = "";
   let parsed = null;
   let error = null;
+  const constraints = readConstraints(q);
+  const pool = applyConstraints(seats, constraints);
+  if (!pool.some((s) => !s.taken)) {
+    parsed = noMatchAnswer(seats, constraints);
+    results.push({ n: i + 1, query: q, ms: 0, error, raw: "(без модели: подходящих мест нет)", parsed });
+    console.log(`${i + 1}/10 без модели: ${parsed.summary}`);
+    continue;
+  }
   try {
     const res = await fetch("https://api.aistudio.giga.chat/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.GIGACHAT_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: MODEL, messages: buildMessages(event!.title, seats, q) }),
+      body: JSON.stringify({ model: MODEL, messages: buildMessages(event!.title, pool, q, constraints) }),
       signal: AbortSignal.timeout(15000),
     });
     const body = await res.text();
@@ -48,7 +56,7 @@ for (const [i, q] of QUERIES.entries()) {
     else {
       raw = JSON.parse(body).choices?.[0]?.message?.content ?? "";
       try {
-        parsed = parseModelAnswer(raw, seats);
+        parsed = parseModelAnswer(raw, pool);
       } catch (e) {
         error = `parse: ${(e as Error).message}`;
       }

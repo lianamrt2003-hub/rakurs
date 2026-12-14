@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Seat } from "@/lib/hall";
-import { describeFreeSeats, parseModelAnswer } from "@/lib/seat-picker";
+import { applyConstraints, describeFreeSeats, noMatchAnswer, parseModelAnswer, readConstraints } from "@/lib/seat-picker";
 
 const seat = (row: number, number: number, extra: Partial<Seat> = {}): Seat => ({
   id: `s-${row}-${number}`,
@@ -38,5 +38,28 @@ describe("подбор мест: разбор ответа модели", () => 
     expect(text).toContain("Ряд 1, 6000 ₽: свободны 1, 3");
     expect(text).toContain("Ряд 7, 1500 ₽: свободны 1–2; видно не всё: 1");
     expect(text).not.toContain("s-1-1");
+  });
+});
+
+describe("подбор мест: условия, которые сайт проверяет сам", () => {
+  it("находит бюджет в разных записях и просьбу видеть всю сцену", () => {
+    expect(readConstraints("Хочу видеть сцену целиком, до 3000 ₽")).toEqual({ budget: 3000, fullView: true });
+    expect(readConstraints("бюджет 3 000 рублей")).toEqual({ budget: 3000, fullView: false });
+    expect(readConstraints("не дороже 5к")).toEqual({ budget: 5000, fullView: false });
+    expect(readConstraints("до 2 тыс")).toEqual({ budget: 2000, fullView: false });
+  });
+  it("не путает номера рядов и мест с бюджетом и не трогает «за колонной»", () => {
+    expect(readConstraints("Забронируй мне ряд 1 место 1")).toEqual({ budget: null, fullView: false });
+    expect(readConstraints("Нам нужно 5 мест, ближе к сцене")).toEqual({ budget: null, fullView: false });
+    expect(readConstraints("Можно сидеть за колонной, если дёшево")).toEqual({ budget: null, fullView: false });
+  });
+  it("убирает места дороже бюджета и с колонной", () => {
+    const pool = applyConstraints(hall, { budget: 3000, fullView: true });
+    expect(pool.map((s) => s.id)).toEqual(["s-7-2"]);
+  });
+  it("если ничего не подходит — честный ответ без модели с самой низкой ценой", () => {
+    const r = noMatchAnswer(hall, { budget: 1000, fullView: false });
+    expect(r.suggestions).toEqual([]);
+    expect(r.summary).toBe("Мест до 1 000 ₽ нет: самые доступные стоят 1 500 ₽.");
   });
 });

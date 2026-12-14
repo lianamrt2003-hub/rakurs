@@ -2,7 +2,16 @@
 // и никогда не попадает в браузер. Модель только предлагает места — бронирует зритель сам.
 import { createClient } from "@supabase/supabase-js";
 import type { Seat } from "@/lib/hall";
-import { MAX_REQUEST_LENGTH, buildMessages, fixtureAnswer, parseModelAnswer, PROMPT_VERSION } from "@/lib/seat-picker";
+import {
+  MAX_REQUEST_LENGTH,
+  applyConstraints,
+  buildMessages,
+  fixtureAnswer,
+  noMatchAnswer,
+  parseModelAnswer,
+  PROMPT_VERSION,
+  readConstraints,
+} from "@/lib/seat-picker";
 
 export const runtime = "nodejs";
 
@@ -63,6 +72,11 @@ export async function POST(req: Request) {
 
   if (process.env.LLM_MODE === "fixture") return Response.json({ ...fixtureAnswer(hall.seats), model: "fixture", prompt: PROMPT_VERSION });
 
+  // Бюджет и «сцена целиком» сайт проверяет сам: модель видит только подходящие места
+  const constraints = readConstraints(request);
+  const pool = applyConstraints(hall.seats, constraints);
+  if (!pool.some((s) => !s.taken)) return Response.json({ ...noMatchAnswer(hall.seats, constraints), model: "rules", prompt: PROMPT_VERSION });
+
   const apiKey = process.env.GIGACHAT_API_KEY;
   if (!apiKey) return fail(503, "unavailable");
   const model = process.env.GIGACHAT_MODEL || "GigaChat-4-37B-A4B";
@@ -73,7 +87,7 @@ export async function POST(req: Request) {
     const res = await fetch(API_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model, messages: buildMessages(hall.title, hall.seats, request) }),
+      body: JSON.stringify({ model, messages: buildMessages(hall.title, pool, request, constraints) }),
       signal: controller.signal,
     });
     if (res.status === 429) return fail(429, "rate_limit");
@@ -84,7 +98,7 @@ export async function POST(req: Request) {
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     const text = data.choices?.[0]?.message?.content ?? "";
     try {
-      return Response.json({ ...parseModelAnswer(text, hall.seats), model, prompt: PROMPT_VERSION });
+      return Response.json({ ...parseModelAnswer(text, pool), model, prompt: PROMPT_VERSION });
     } catch {
       console.error("seat-picker: unparsable answer", text.slice(0, 300));
       return fail(502, "model_error");
