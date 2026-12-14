@@ -21,6 +21,10 @@ for (const screen of screens) {
         await page.goto(`${screen.path}?state=${state}`);
         await page.evaluate(() => document.fonts.ready);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        // Баг из docs/bugs.md: «успех» снимаем только после ответа базы, а не во время загрузки
+        if (state === "success") {
+          await expect(page.getByRole("status"), "на снимке «успех» ещё идёт загрузка").toHaveCount(0);
+        }
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth > window.innerWidth,
         );
