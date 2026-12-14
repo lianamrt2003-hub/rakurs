@@ -21,6 +21,10 @@ for (const screen of screens) {
         await page.goto(`${screen.path}?state=${state}`);
         await page.evaluate(() => document.fonts.ready);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        // Баг из docs/bugs.md: снимок «успеха» не должен показывать загрузку
+        if (state === "success") {
+          expect(await page.getByRole("status").count(), "на снимке «успех» ещё идёт загрузка").toBe(0);
+        }
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth > window.innerWidth,
         );
