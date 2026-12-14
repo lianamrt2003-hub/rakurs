@@ -1,4 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
+
+// Локально адрес базы и тестовый аккаунт берутся из .env.local, в CI — из GitHub Secrets.
+try {
+  process.loadEnvFile(".env.local");
+} catch {
+  // файла нет (например, в CI) — переменные уже есть в окружении
+}
+
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: false,
