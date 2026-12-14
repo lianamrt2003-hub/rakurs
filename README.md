@@ -93,3 +93,21 @@ CI запускает эти же проверки на push/PR. E2E подни�
 
 6. `npm run dev` → http://localhost:3000, войдите под любым из аккаунтов.
 7. Проверка доступа в обход интерфейса: допишите в `.env.local` строки `SECURITY_A_EMAIL`, `SECURITY_A_PASSWORD`, `SECURITY_B_…`, `SECURITY_ORG_…` (пароли — в двойных кавычках) и запустите `node --env-file=.env.local scripts/security-check.mjs`; протокол появится в `docs/security-requests.md`.
+
+## Подбор мест словами (GigaChat)
+
+На странице концерта блок «Подобрать место словами»: зритель пишет пожелание, сервер отправляет в GigaChat список свободных мест и просьбу, модель советует до 3 мест. Бронирует зритель сам.
+
+1. Получите API-ключ в GigaPlatform AI Studio: https://aistudio.giga.chat/api-keys (вход через Сбер ID).
+2. Добавьте в `.env.local` строку `GIGACHAT_API_KEY=<ключ>`; необязательно — `GIGACHAT_MODEL` (по умолчанию `GigaChat-4-37B-A4B`).
+3. Для сайта на Netlify добавьте ту же переменную в Project configuration → Environment variables, отметив её как секретную.
+4. Состояния без обращения к модели: `/events/live-music-evening?llm=loading`, `?llm=error`, `?llm=timeout`, `?llm=empty`.
+5. Проверка качества: `node scripts/llm-evals.mts`, критерии и результаты — `docs/llm-evals.md`.
+
+Без ключа сайт работает: блок подбора показывает «Подбор сейчас не работает» и ручной путь — схему зала.
+
+## Где сайт
+
+- Продакшен: https://rakurs-0f9g.netlify.app (Netlify; почему не Vercel — в DECISIONS.md)
+- Мониторинг ошибок: GlitchTip, проект `rakurs` в организации `rakurs-study`
+
