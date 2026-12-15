@@ -83,9 +83,10 @@ export function readConstraints(request: string): Constraints {
   // «дёшево», «подешевле» без суммы — только места с самой низкой ценой
   const cheapest = budget === null && /деш[её]в|дешевл|недорог/.test(text);
   // «одно место», «два места», «3 места» — ровно столько мест (больше 3 нельзя по лимиту)
-  const m = text.match(/(?:^|[^а-яa-z0-9])(одн[оау]|один|два|две|три|[123])\s+мест/);
+  // цифра считается, только если за ней «места» («2 места»), иначе «ряд 1 место 1» читалось бы как «одно место»
+  const m = text.match(/(?:^|[^а-яa-z0-9])(?:(одн[оау]|один|два|две|три)\s+мест|([23])\s+места)/);
   const words: Record<string, number> = { одно: 1, одна: 1, одну: 1, один: 1, "1": 1, два: 2, две: 2, "2": 2, три: 3, "3": 3 };
-  const count = m ? words[m[1]] ?? null : null;
+  const count = m ? words[m[1] ?? m[2]] ?? null : null;
   return { budget, fullView, cheapest, count };
 }
 
