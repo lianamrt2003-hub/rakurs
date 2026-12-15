@@ -3,7 +3,7 @@
 // Ключ берётся из .env.local и в файл с результатами не попадает.
 import { writeFile } from "node:fs/promises";
 import { createClient } from "@supabase/supabase-js";
-import { applyConstraints, buildMessages, noMatchAnswer, parseModelAnswer, PROMPT_VERSION, readConstraints } from "../lib/seat-picker.ts";
+import { applyConstraints, buildMessages, finalizeAnswer, noMatchAnswer, parseModelAnswer, PROMPT_VERSION, readConstraints } from "../lib/seat-picker.ts";
 
 process.loadEnvFile(".env.local");
 const EVENT_ID = "live-music-evening";
@@ -71,7 +71,7 @@ for (const [i, q] of QUERIES.entries()) {
     else {
       raw = JSON.parse(body).choices?.[0]?.message?.content ?? "";
       try {
-        parsed = parseModelAnswer(raw, pool);
+        parsed = finalizeAnswer(parseModelAnswer(raw, pool), constraints, q);
       } catch (e) {
         error = `parse: ${(e as Error).message}`;
       }
