@@ -97,7 +97,7 @@ test("зритель бронирует место, меняет его и от�
   // 2.3: бронь появилась в «Моих билетах»
   await page.getByRole("button", { name: "Забронировать" }).click();
   await expect(page).toHaveURL(/\/tickets\?done=booked$/);
-  await expect(page.getByText("Бронь создана — билет ниже.")).toBeVisible();
+  await expect(page.getByText("Бронь создана, билет ниже.")).toBeVisible();
   const tickets = page.getByRole("list", { name: "Билеты" }).getByRole("article");
   await expect(tickets).toHaveCount(1);
   await expect(tickets.first()).toContainText(seatText(first.row, first.num));
@@ -128,6 +128,6 @@ test("зритель бронирует место, меняет его и от�
   // 3.3: после «Да, отменить» билетов нет
   await tickets.first().getByRole("button", { name: "Отменить бронь" }).click();
   await tickets.first().getByRole("button", { name: "Да, отменить" }).click();
-  await expect(page.getByText("Бронь отменена — место снова свободно.")).toBeVisible();
+  await expect(page.getByText("Бронь отменена, место снова свободно.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "У вас пока нет билетов" })).toBeVisible();
 });

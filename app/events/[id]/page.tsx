@@ -5,7 +5,7 @@ import type { LlmState } from "@/components/seat-picker";
 
 const LLM_STATES: LlmState[] = ["loading", "error", "timeout", "empty"];
 
-export const metadata = { title: "Концерт — Ракурс" };
+export const metadata = { title: "Концерт | Ракурс" };
 
 const UUID = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 

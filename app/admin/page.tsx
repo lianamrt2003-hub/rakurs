@@ -2,7 +2,7 @@ import { AdminScreen } from "@/components/admin-screen";
 import { AppShell } from "@/components/app-shell";
 import { forcedState } from "@/lib/demo-state";
 
-export const metadata = { title: "Админка — Ракурс" };
+export const metadata = { title: "Админка | Ракурс" };
 
 export default async function AdminPage({
   searchParams,

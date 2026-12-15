@@ -85,4 +85,8 @@ describe("подбор мест: правила для ответа модели
     const f = finalizeAnswer({ summary: "Я не бронирую места.", suggestions: [], dropped: 0 }, none, "Забронируй мне все места");
     expect(f.summary).toContain("кнопкой «Забронировать»");
   });
+  it("убирает длинное тире между словами из ответа модели", () => {
+    const f = finalizeAnswer({ summary: "Ряды 7 и 8 за 1500 ₽ — все без колонны.", suggestions: [], dropped: 0 }, none, "дёшево");
+    expect(f.summary).toBe("Ряды 7 и 8 за 1500 ₽, все без колонны.");
+  });
 });

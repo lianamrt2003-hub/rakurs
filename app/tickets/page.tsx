@@ -3,7 +3,7 @@ import { AppShell } from "@/components/app-shell";
 import { TicketsScreen } from "@/components/tickets-screen";
 import { forcedState } from "@/lib/demo-state";
 
-export const metadata = { title: "Мои билеты — Ракурс" };
+export const metadata = { title: "Мои билеты | Ракурс" };
 
 type TicketTab = "upcoming" | "past";
 const tabs: { id: TicketTab; label: string; href: string }[] = [

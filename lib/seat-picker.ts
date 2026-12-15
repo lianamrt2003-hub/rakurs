@@ -171,9 +171,12 @@ export function finalizeAnswer(result: PickResult, c: Constraints, request: stri
   suggestions = suggestions.map((s) =>
     s.partial && !/видно не вс[её]/i.test(s.reason) ? { ...s, reason: `${s.reason.replace(/[.\s]+$/, "")}. Видно не всё: колонна закрывает часть сцены.` } : s,
   );
-  let summary = result.summary;
+  // Длинное тире между словами («места — все они») меняем на запятую: так ответ читается проще
+  const plain = (t: string) => t.replace(/\s+[—–]\s+/g, ", ");
+  suggestions = suggestions.map((s) => ({ ...s, reason: plain(s.reason) }));
+  let summary = plain(result.summary);
   if (/брон/i.test(request) && !/кнопк/i.test(summary)) {
-    summary = `${summary ? summary.replace(/\s+$/, "") + " " : ""}Забронировать место можно только самому — кнопкой «Забронировать» под схемой.`;
+    summary = `${summary ? summary.replace(/\s+$/, "") + " " : ""}Забронировать место можно только самому, кнопкой «Забронировать» под схемой.`;
   }
   return { summary, suggestions, dropped };
 }

@@ -15,7 +15,7 @@ const ERROR_TEXT: Record<string, string> = {
   timeout: "ИИ не успел ответить за 15 секунд.",
   rate_limit: "Слишком много запросов подряд. Подождите минуту и попробуйте снова.",
   not_found: "Концерт не найден. Обновите страницу.",
-  bad_request: "Опишите пожелание словами — от 3 до 300 символов.",
+  bad_request: "Опишите пожелание словами: от 3 до 300 символов.",
 };
 
 // Подбор мест словами: ИИ (GigaChat) советует 1–3 свободных места, бронирует зритель сам.
@@ -26,7 +26,7 @@ export function SeatPicker({ eventId, forced, onPick }: { eventId: string; force
   const [status, setStatus] = useState<Status>(forced ?? "idle");
   const [errorText, setErrorText] = useState(forced === "timeout" ? ERROR_TEXT.timeout : "Подбор сейчас не работает.");
   const [result, setResult] = useState<PickResult | null>(
-    forced === "empty" ? { summary: "Под эти условия свободных мест нет: самый дешёвый билет — 1 500 ₽.", suggestions: [], dropped: 0 } : null,
+    forced === "empty" ? { summary: "Под эти условия свободных мест нет: самый дешёвый билет стоит 1 500 ₽.", suggestions: [], dropped: 0 } : null,
   );
 
   async function ask(request: string) {
@@ -75,7 +75,7 @@ export function SeatPicker({ eventId, forced, onPick }: { eventId: string; force
   return (
     <section aria-label="Подбор мест словами" className="mb-6 rounded-panel bg-surface p-4">
       <h2 className="text-title font-bold text-ink">Подобрать место словами</h2>
-      <p className="mt-1 text-caption text-secondary">Опишите, что важно, — ИИ предложит до 3 свободных мест. Бронируете вы сами.</p>
+      <p className="mt-1 text-caption text-secondary">Опишите, что важно, и ИИ предложит до 3 свободных мест. Бронируете вы сами.</p>
       <form onSubmit={onSubmit} className="mt-3 space-y-3">
         <label htmlFor="seat-request" className="sr-only">Пожелание к месту</label>
         <textarea
@@ -107,7 +107,7 @@ export function SeatPicker({ eventId, forced, onPick }: { eventId: string; force
         {(status === "error" || status === "timeout") && (
           <div role="alert" className="space-y-3">
             <p className="text-body text-danger">{errorText}</p>
-            <p className="text-caption text-secondary">Выберите место на схеме ниже — это работает всегда.</p>
+            <p className="text-caption text-secondary">Выберите место на схеме ниже, это работает всегда.</p>
             {text.trim().length >= 3 && (
               <Button type="button" variant="outline" size="sm" onClick={() => void ask(text)}>Попробовать ещё раз</Button>
             )}
@@ -128,7 +128,7 @@ export function SeatPicker({ eventId, forced, onPick }: { eventId: string; force
                   <p className="text-body font-semibold text-ink">Ряд {s.row}, место {s.number}</p>
                   <p className="text-caption text-secondary">
                     {formatRub(s.price)}
-                    {s.partial ? " · видно не всё" : ""}
+                    {s.partial ? ", видно не всё" : ""}
                   </p>
                   <p className="mt-2 text-caption text-ink">{s.reason}</p>
                   <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => onPick(s.seatId)}>

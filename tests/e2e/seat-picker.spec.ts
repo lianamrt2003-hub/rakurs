@@ -18,5 +18,5 @@ test("подбор мест словами: предложения ведут к
 test("подбор мест: таймаут показывает ручной путь", async ({ page }) => {
   await page.goto("/events/live-music-evening?llm=timeout");
   await expect(page.getByText("ИИ не успел ответить за 15 секунд.")).toBeVisible();
-  await expect(page.getByText("Выберите место на схеме ниже — это работает всегда.")).toBeVisible();
+  await expect(page.getByText("Выберите место на схеме ниже, это работает всегда.")).toBeVisible();
 });

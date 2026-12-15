@@ -115,7 +115,7 @@ export function EventScreen({ eventId, forced, moveId, llmForced }: Props) {
             <Link href={`/login?next=${encodeURIComponent(back)}`}>Войти, чтобы забронировать</Link>
           </Button>
           <p className="text-small text-secondary">
-            Без регистрации билет сохранится в этом браузере. С аккаунтом — откроется на любом устройстве.
+            Без регистрации билет сохранится в этом браузере. С аккаунтом он откроется на любом устройстве.
           </p>
           {message && <p role="alert" className="text-caption text-danger">{message}</p>}
         </>
@@ -151,7 +151,7 @@ export function EventScreen({ eventId, forced, moveId, llmForced }: Props) {
       )}
       {moveId && (
         <p role="status" className="mt-4 rounded-card bg-control p-3 text-body text-ink">
-          Выберите новое место — бронь перенесётся на него.{" "}
+          Выберите новое место, и бронь перенесётся на него.{" "}
           <Link href="/tickets" className="text-secondary underline">Отменить перенос</Link>
         </p>
       )}

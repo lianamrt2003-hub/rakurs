@@ -31,7 +31,7 @@ export function LoginForm({ next, forced, mode }: Props) {
   function validate() {
     const errs: { email?: string; password?: string; repeat?: string } = {};
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errs.email = "Введите почту в виде name@example.com.";
-    if (password.length < 6) errs.password = "Пароль — не короче 6 символов.";
+    if (password.length < 6) errs.password = "Пароль: не короче 6 символов.";
     if (signup && repeat !== password) errs.repeat = "Пароли не совпадают.";
     setFieldErrors(errs);
     return Object.keys(errs).length === 0;
@@ -69,7 +69,7 @@ export function LoginForm({ next, forced, mode }: Props) {
     return (
       <section aria-label="Подтвердите почту" className="max-w-md space-y-4">
         <p role="status" className="rounded-card bg-control p-3 text-body text-ink">
-          Мы отправили письмо на {email.trim()}. Откройте его, нажмите ссылку — и аккаунт готов.
+          Мы отправили письмо на {email.trim()}. Откройте его и нажмите на ссылку, чтобы подтвердить аккаунт.
         </p>
       </section>
     );
@@ -92,7 +92,7 @@ export function LoginForm({ next, forced, mode }: Props) {
     return (
       <section aria-label="Вы уже вошли" className="max-w-md space-y-4">
         <p className="text-body text-ink">
-          Вы вошли как {profile?.display_name} · {roleLabel(profile?.role)}.
+          Вы вошли как {profile?.display_name}, {roleLabel(profile?.role)}.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button asChild>
@@ -108,7 +108,7 @@ export function LoginForm({ next, forced, mode }: Props) {
     <div className="max-w-md space-y-6">
       {isAnonymous && !forced && (
         <p className="rounded-card bg-control p-3 text-caption text-secondary">
-          Сейчас вы бронируете без регистрации — билеты хранятся только в этом браузере.
+          Сейчас вы бронируете без регистрации: билеты хранятся только в этом браузере.
           {signup ? " Новый аккаунт начнётся с пустого списка билетов." : " После входа откроются билеты вашего аккаунта."}
         </p>
       )}
