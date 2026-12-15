@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { HallMap } from "@/components/hall-map";
+import { SeatPicker, type LlmState } from "@/components/seat-picker";
 import { StateView } from "@/components/state-view";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
@@ -13,12 +14,12 @@ import { reportError } from "@/lib/monitoring";
 import { formatEventDate, type EventItem } from "@/lib/events";
 import type { Seat } from "@/lib/hall";
 
-type Props = { eventId: string; forced: DemoState | null; moveId: string | null };
+type Props = { eventId: string; forced: DemoState | null; moveId: string | null; llmForced: LlmState | null };
 
 // Экран концерта: схема зала из базы, бронь (insert) и перенос брони (update).
 // Проверки «место свободно», «не больше 3 мест», «концерт не прошёл» делает база;
 // здесь мы только показываем её ответ понятными словами.
-export function EventScreen({ eventId, forced, moveId }: Props) {
+export function EventScreen({ eventId, forced, moveId, llmForced }: Props) {
   const { status, signInAsGuest } = useAuth();
   const router = useRouter();
   const [load, setLoad] = useState<"loading" | "error" | "missing" | "success">("loading");
@@ -27,6 +28,13 @@ export function EventScreen({ eventId, forced, moveId }: Props) {
   const [errorText, setErrorText] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  // Место из подбора ИИ: выделяем на схеме и прокручиваем к карточке с видом и ценой
+  function pickFromAi(seatId: string) {
+    setSelectedId(seatId);
+    setTimeout(() => document.getElementById("selected-seat")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+  }
 
   const reloadHall = useCallback(async () => {
     setSeats(await fetchHall(eventId));
@@ -164,7 +172,8 @@ export function EventScreen({ eventId, forced, moveId }: Props) {
             retryHref: forced ? `/events/${eventId}?state=success` : `/events/${eventId}`,
           }}
         >
-          <HallMap seats={seats} renderAction={renderAction} />
+          {!moveId && <SeatPicker eventId={eventId} forced={llmForced} onPick={pickFromAi} />}
+          <HallMap seats={seats} renderAction={renderAction} selectedId={selectedId} onSelect={setSelectedId} />
         </StateView>
       </div>
     </>

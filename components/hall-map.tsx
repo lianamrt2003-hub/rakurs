@@ -22,11 +22,18 @@ function seatLabel(seat: Seat) {
 export function HallMap({
   seats,
   renderAction,
+  selectedId: controlledId,
+  onSelect,
 }: {
   seats: Seat[];
   renderAction: (seat: Seat) => ReactNode;
+  /** Выбранное место снаружи (например, из подбора ИИ); без этих props схема помнит выбор сама */
+  selectedId?: string | null;
+  onSelect?: (seatId: string | null) => void;
 }) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [innerId, setInnerId] = useState<string | null>(null);
+  const selectedId = controlledId !== undefined ? controlledId : innerId;
+  const setSelectedId = onSelect ?? setInnerId;
   const [onlyGood, setOnlyGood] = useState(false);
   const selected = seats.find((seat) => seat.id === selectedId) ?? null;
 
@@ -113,7 +120,7 @@ export function HallMap({
         </ul>
       </section>
 
-      <section aria-label="Выбранное место" aria-live="polite" className="min-w-0">
+      <section id="selected-seat" aria-label="Выбранное место" aria-live="polite" className="min-w-0 scroll-mt-4">
         {selected ? (
           <div className="space-y-4 rounded-panel bg-surface p-4">
             <div>

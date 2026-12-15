@@ -1,18 +1,26 @@
-# Стартовый проект · Техническая грамотность
+# Ракурс
 
-Это содержимое GitHub template для индивидуального проекта по силлабусу. Работает без базы и ключей. Здесь намеренно нет готовой фичи, авторизации и LLM: их вы создаёте на занятиях.
+Сервис брони билетов на концерт: перед бронью видно, как с выбранного места выглядит сцена, а места за колонной отмечены «видно не всё». Есть подбор места словами через GigaChat. Подробно о продукте — [PRODUCT.md](PRODUCT.md).
 
-## Первые пять минут
-Node 24 LTS и git. Нажмите Use this template → создайте свой репозиторий. Склонируйте его, перейдите в папку:
+- Сайт: https://rakurs-0f9g.netlify.app
+- Стек: Next.js 16 (App Router), React 19, TypeScript, Tailwind 4, Supabase (база, вход, RLS), GigaChat, Vitest и Playwright. Версии и команды — в [CLAUDE.md](CLAUDE.md).
+
+## Как поднять проект с нуля
+
+Нужны Node.js 24 и Git. Коротко:
 
 ```text
+git clone https://github.com/lianamrt2003-hub/rakurs.git
+cd rakurs
 npm ci
+copy .env.example .env.local
 npm run dev
 ```
 
-Откройте адрес из терминала (обычно http://localhost:3000). PowerShell: при блокировке npm.ps1 используйте npm.cmd. Для Git откройте второй терминал. Измените заголовок в app/page.tsx и цвет --color-primary в app/globals.css руками.
+Без базы сайт откроется, но афиша покажет ошибку загрузки. Чтобы всё заработало, нужна своя база Supabase: создать проект, применить миграции, завести тестовых пользователей двух ролей — пошагово в разделе [«Своя база Supabase»](#своя-база-supabase-кт-3). Подбор мест словами включается ключом GigaChat — раздел [«Подбор мест словами»](#подбор-мест-словами-gigachat).
 
 ## Проверки
+
 ```text
 npm run typecheck
 npm test
@@ -21,20 +29,17 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-CI запускает эти же проверки на push/PR. E2E поднимает свой сервер на 3100. Smoke-тест — пример инструмента, не закрывает будущий сценарий КТ-4.
+`npm test` — unit-тесты (Vitest), `npm run test:e2e` — сценарий брони, подбор мест и скриншоты экранов (Playwright, сервер на порту 3100, модель не вызывается: `LLM_MODE=fixture`). Для e2e брони в `.env.local` нужны `E2E_EMAIL` и `E2E_PASSWORD` тестового зрителя. CI в GitHub Actions запускает эти проверки на каждый push и pull request.
 
-## Карта
-- app/page.tsx — старт; app/api/health/route.ts — серверный маршрут для Network.
-- components/course-card.tsx — компонент с props для МЗ-2, не button.tsx.
-- components/ui/button.tsx — локальная адаптация shadcn/ui на Radix с asChild.
-- app/globals.css — токены Tailwind 4 через @theme.
-- PRODUCT.md, CLAUDE.md, DESIGN.md, DECISIONS.md — заполнить под свой продукт.
-- tests/unit и tests/e2e, .github/workflows/ci.yml — работающие примеры проверок.
-- docs и supabase/migrations — заготовки следующей работы.
+## Где что лежит
 
-Не коммитить реальные .env, ключи и тестовые пароли. .env.example содержит только имена. Публикация репозитория на GitHub не заменяет деплой на Vercel. Баллы и сроки — по выданному силлабусу.
-
-[Карта пяти пар](docs/course-map.md) · [Результат проверки исходной заготовки](docs/verification.md).
+- `app/` — страницы: афиша (`/afisha`), концерт (`/events/[id]`), мои билеты (`/tickets`), вход (`/login`), админка (`/admin`); серверный маршрут подбора мест — `app/api/seat-picker/route.ts`.
+- `components/` — экраны и компоненты: схема зала (`hall-map.tsx`), вид со сцены (`seat-view.tsx`), подбор мест (`seat-picker.tsx`).
+- `lib/` — работа с базой (`data.ts`, `supabase.ts`), вход (`auth.tsx`), тексты ошибок (`errors.ts`), промпт и проверки подбора мест (`seat-picker.ts`), мониторинг (`monitoring.ts`).
+- `supabase/migrations/` — схема базы, права (RLS) и три концерта.
+- `tests/unit`, `tests/e2e` — тесты; `scripts/llm-evals.mts` — прогон тест-набора модели.
+- `docs/` — критерии приёмки, журнал бага, схема базы, безопасность, тест-набор модели (`llm-evals.md`), скриншоты экранов.
+- PRODUCT.md, DESIGN.md, CLAUDE.md, DECISIONS.md — продукт, дизайн, правила агента, решения.
 
 ## Что понадобилось при первом запуске (Windows)
 
@@ -65,7 +70,7 @@ CI запускает эти же проверки на push/PR. E2E подни�
 | Мои билеты | пусто | `/tickets?state=empty` | «У вас пока нет билетов» и кнопка «Выбрать концерт» |
 | Мои билеты | ошибка | `/tickets?state=error` | «Не удалось загрузить билеты» и кнопка «Повторить» |
 
-Форм с отправкой на этих экранах пока нет: кнопка «Забронировать» заработает на КТ-3, тогда появятся состояния «ошибка» и «успех» отправки.
+Состояния подбора мест словами на странице концерта: `?llm=loading`, `?llm=error`, `?llm=timeout`, `?llm=empty`.
 
 ## Своя база Supabase (КТ-3)
 
@@ -93,3 +98,21 @@ CI запускает эти же проверки на push/PR. E2E подни�
 
 6. `npm run dev` → http://localhost:3000, войдите под любым из аккаунтов.
 7. Проверка доступа в обход интерфейса: допишите в `.env.local` строки `SECURITY_A_EMAIL`, `SECURITY_A_PASSWORD`, `SECURITY_B_…`, `SECURITY_ORG_…` (пароли — в двойных кавычках) и запустите `node --env-file=.env.local scripts/security-check.mjs`; протокол появится в `docs/security-requests.md`.
+
+## Подбор мест словами (GigaChat)
+
+На странице концерта блок «Подобрать место словами»: зритель пишет пожелание, сервер отправляет в GigaChat список свободных мест и просьбу, модель советует до 3 мест. Бронирует зритель сам.
+
+1. Получите API-ключ в GigaPlatform AI Studio: https://aistudio.giga.chat/api-keys (вход через Сбер ID).
+2. Добавьте в `.env.local` строку `GIGACHAT_API_KEY=<ключ>`; необязательно — `GIGACHAT_MODEL` (по умолчанию `GigaChat-4-37B-A4B`).
+3. Для сайта на Netlify добавьте ту же переменную в Project configuration → Environment variables, отметив её как секретную.
+4. Состояния без обращения к модели: `/events/live-music-evening?llm=loading`, `?llm=error`, `?llm=timeout`, `?llm=empty`.
+5. Проверка качества: `node scripts/llm-evals.mts`, критерии и результаты — `docs/llm-evals.md`.
+
+Без ключа сайт работает: блок подбора показывает «Подбор сейчас не работает» и ручной путь — схему зала.
+
+## Где сайт
+
+- Продакшен: https://rakurs-0f9g.netlify.app (Netlify; почему не Vercel — в DECISIONS.md)
+- Мониторинг ошибок: GlitchTip, проект `rakurs` в организации `rakurs-study`
+
