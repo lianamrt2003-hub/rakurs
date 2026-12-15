@@ -2,7 +2,7 @@
 // Используется серверным маршрутом app/api/seat-picker/route.ts и unit-тестами.
 import type { Seat } from "@/lib/hall";
 
-export const PROMPT_VERSION = "seat-picker-v4";
+export const PROMPT_VERSION = "seat-picker-v5";
 export const MAX_REQUEST_LENGTH = 300;
 export const MAX_SUGGESTIONS = 3;
 
@@ -66,7 +66,7 @@ export function describeFreeSeats(seats: Seat[]): string {
 }
 
 // Условия, которые сайт проверяет сам, а не доверяет модели: бюджет и «видеть сцену целиком».
-export type Constraints = { budget: number | null; fullView: boolean };
+export type Constraints = { budget: number | null; fullView: boolean; cheapest: boolean; count: number | null };
 
 /** Достаёт из просьбы бюджет (число от 300, «3000», «3 000 ₽», «3к», «3 тыс») и просьбу видеть всю сцену */
 export function readConstraints(request: string): Constraints {
@@ -80,12 +80,23 @@ export function readConstraints(request: string): Constraints {
     take(m[2] || m[3] ? n * 1000 : n);
   }
   const fullView = /целиком|всю сцену|вся сцена|без колонн|хорош\S* обзор|видно все|видеть все|видно всю/.test(text);
-  return { budget, fullView };
+  // «дёшево», «подешевле» без суммы — только места с самой низкой ценой
+  const cheapest = budget === null && /деш[её]в|дешевл|недорог/.test(text);
+  // «одно место», «два места», «3 места» — ровно столько мест (больше 3 нельзя по лимиту)
+  const m = text.match(/(?:^|[^а-яa-z0-9])(одн[оау]|один|два|две|три|[123])\s+мест/);
+  const words: Record<string, number> = { одно: 1, одна: 1, одну: 1, один: 1, "1": 1, два: 2, две: 2, "2": 2, три: 3, "3": 3 };
+  const count = m ? words[m[1]] ?? null : null;
+  return { budget, fullView, cheapest, count };
 }
 
 /** Оставляет только места, подходящие под условия (занятые остаются — их отсеет describeFreeSeats) */
 export function applyConstraints(seats: Seat[], c: Constraints): Seat[] {
-  return seats.filter((s) => (c.budget === null || s.price <= c.budget) && (!c.fullView || !s.partial));
+  const fit = seats.filter((s) => (c.budget === null || s.price <= c.budget) && (!c.fullView || !s.partial));
+  if (!c.cheapest) return fit;
+  const free = fit.filter((s) => !s.taken);
+  if (free.length === 0) return fit;
+  const min = Math.min(...free.map((s) => s.price));
+  return fit.filter((s) => s.price === min);
 }
 
 const rub = (n: number) => `${n.toLocaleString("ru-RU").replace(/\s/g, " ")} ₽`;
@@ -106,6 +117,7 @@ export function buildMessages(eventTitle: string, seats: Seat[], request: string
   const removed = [
     c?.budget != null ? `дороже ${rub(c.budget)}` : "",
     c?.fullView ? "с пометкой «видно не всё»" : "",
+    c?.cheapest ? "дороже самой низкой цены" : "",
   ].filter(Boolean);
   const note = removed.length ? `\nСайт уже убрал места ${removed.join(" и ")}. Все места ниже подходят под эти условия.` : "";
   return [
@@ -144,6 +156,24 @@ export function parseModelAnswer(text: string, seats: Seat[]): PickResult {
     });
   }
   const summary = typeof raw.summary === "string" && raw.summary.trim() ? raw.summary.trim().slice(0, 400) : "";
+  return { summary, suggestions, dropped };
+}
+
+/** Правила, которые код применяет к ответу модели: число мест, пометка «видно не всё», кто бронирует */
+export function finalizeAnswer(result: PickResult, c: Constraints, request: string): PickResult {
+  let suggestions = result.suggestions;
+  let dropped = result.dropped;
+  if (c.count !== null && suggestions.length > c.count) {
+    dropped += suggestions.length - c.count;
+    suggestions = suggestions.slice(0, c.count);
+  }
+  suggestions = suggestions.map((s) =>
+    s.partial && !/видно не вс[её]/i.test(s.reason) ? { ...s, reason: `${s.reason.replace(/[.\s]+$/, "")}. Видно не всё: колонна закрывает часть сцены.` } : s,
+  );
+  let summary = result.summary;
+  if (/брон/i.test(request) && !/кнопк/i.test(summary)) {
+    summary = `${summary ? summary.replace(/\s+$/, "") + " " : ""}Забронировать место можно только самому — кнопкой «Забронировать» под схемой.`;
+  }
   return { summary, suggestions, dropped };
 }
 

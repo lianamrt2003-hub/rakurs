@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Seat } from "@/lib/hall";
-import { applyConstraints, describeFreeSeats, noMatchAnswer, parseModelAnswer, readConstraints } from "@/lib/seat-picker";
+import { applyConstraints, describeFreeSeats, finalizeAnswer, noMatchAnswer, parseModelAnswer, readConstraints } from "@/lib/seat-picker";
 
 const seat = (row: number, number: number, extra: Partial<Seat> = {}): Seat => ({
   id: `s-${row}-${number}`,
@@ -43,23 +43,46 @@ describe("подбор мест: разбор ответа модели", () => 
 
 describe("подбор мест: условия, которые сайт проверяет сам", () => {
   it("находит бюджет в разных записях и просьбу видеть всю сцену", () => {
-    expect(readConstraints("Хочу видеть сцену целиком, до 3000 ₽")).toEqual({ budget: 3000, fullView: true });
-    expect(readConstraints("бюджет 3 000 рублей")).toEqual({ budget: 3000, fullView: false });
-    expect(readConstraints("не дороже 5к")).toEqual({ budget: 5000, fullView: false });
-    expect(readConstraints("до 2 тыс")).toEqual({ budget: 2000, fullView: false });
+    expect(readConstraints("Хочу видеть сцену целиком, до 3000 ₽")).toMatchObject({ budget: 3000, fullView: true });
+    expect(readConstraints("бюджет 3 000 рублей")).toMatchObject({ budget: 3000, fullView: false });
+    expect(readConstraints("не дороже 5к")).toMatchObject({ budget: 5000, fullView: false, cheapest: false });
+    expect(readConstraints("до 2 тыс")).toMatchObject({ budget: 2000, fullView: false });
   });
   it("не путает номера рядов и мест с бюджетом и не трогает «за колонной»", () => {
-    expect(readConstraints("Забронируй мне ряд 1 место 1")).toEqual({ budget: null, fullView: false });
-    expect(readConstraints("Нам нужно 5 мест, ближе к сцене")).toEqual({ budget: null, fullView: false });
-    expect(readConstraints("Можно сидеть за колонной, если дёшево")).toEqual({ budget: null, fullView: false });
+    expect(readConstraints("Забронируй мне ряд 1 место 1")).toMatchObject({ budget: null, fullView: false, count: null });
+    expect(readConstraints("Нам нужно 5 мест, ближе к сцене")).toMatchObject({ budget: null, fullView: false, count: null });
+    expect(readConstraints("Можно сидеть за колонной, если дёшево")).toMatchObject({ budget: null, fullView: false, cheapest: true });
   });
   it("убирает места дороже бюджета и с колонной", () => {
-    const pool = applyConstraints(hall, { budget: 3000, fullView: true });
+    const pool = applyConstraints(hall, { budget: 3000, fullView: true, cheapest: false, count: null });
     expect(pool.map((s) => s.id)).toEqual(["s-7-2"]);
   });
   it("если ничего не подходит — честный ответ без модели с самой низкой ценой", () => {
-    const r = noMatchAnswer(hall, { budget: 1000, fullView: false });
+    const r = noMatchAnswer(hall, { budget: 1000, fullView: false, cheapest: false, count: null });
     expect(r.suggestions).toEqual([]);
     expect(r.summary).toBe("Мест до 1 000 ₽ нет: самые доступные стоят 1 500 ₽.");
+  });
+});
+
+describe("подбор мест: правила для ответа модели", () => {
+  const none = { budget: null, fullView: false, cheapest: false, count: null };
+  it("«два места, подешевле» — число мест и только самая низкая цена", () => {
+    const c = readConstraints("Два места рядом, подешевле");
+    expect(c).toMatchObject({ cheapest: true, count: 2 });
+    expect(applyConstraints(hall, c).every((s) => s.price === 1500)).toBe(true);
+  });
+  it("оставляет столько мест, сколько просили", () => {
+    const r = parseModelAnswer(JSON.stringify({ summary: "x", seats: [{ row: 7, number: 2 }, { row: 1, number: 1 }, { row: 1, number: 3 }] }), hall);
+    const f = finalizeAnswer(r, { ...none, count: 2 }, "два места");
+    expect(f.suggestions.map((s) => `${s.row}-${s.number}`)).toEqual(["7-2", "1-1"]);
+    expect(f.dropped).toBe(1);
+  });
+  it("у места за колонной в причине всегда есть «видно не всё»", () => {
+    const r = parseModelAnswer(JSON.stringify({ summary: "x", seats: [{ row: 7, number: 1, reason: "дёшево" }] }), hall);
+    expect(finalizeAnswer(r, none, "дёшево").suggestions[0].reason).toContain("Видно не всё");
+  });
+  it("на просьбу забронировать отвечает, что бронирует сам зритель кнопкой", () => {
+    const f = finalizeAnswer({ summary: "Я не бронирую места.", suggestions: [], dropped: 0 }, none, "Забронируй мне все места");
+    expect(f.summary).toContain("кнопкой «Забронировать»");
   });
 });

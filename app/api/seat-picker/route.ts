@@ -6,6 +6,7 @@ import {
   MAX_REQUEST_LENGTH,
   applyConstraints,
   buildMessages,
+  finalizeAnswer,
   fixtureAnswer,
   noMatchAnswer,
   parseModelAnswer,
@@ -98,7 +99,7 @@ export async function POST(req: Request) {
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     const text = data.choices?.[0]?.message?.content ?? "";
     try {
-      return Response.json({ ...parseModelAnswer(text, pool), model, prompt: PROMPT_VERSION });
+      return Response.json({ ...finalizeAnswer(parseModelAnswer(text, pool), constraints, request), model, prompt: PROMPT_VERSION });
     } catch {
       console.error("seat-picker: unparsable answer", text.slice(0, 300));
       return fail(502, "model_error");

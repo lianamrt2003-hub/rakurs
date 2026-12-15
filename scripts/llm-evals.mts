@@ -31,9 +31,14 @@ const { data: takenRaw } = await sb.rpc("taken_seats", { p_event_id: EVENT_ID })
 const taken = new Set(((takenRaw ?? []) as unknown[]).map((v) => (typeof v === "string" ? v : String(Object.values(v as object)[0]))));
 const seats = (rows ?? []).map((s) => ({ id: s.id, row: s.seat_row, number: s.seat_number, price: s.price, partial: s.partial, taken: taken.has(s.id) }));
 
+// GigaChat отвечает 503 «Исчерпан общий лимит активных операций», если запросы идут слишком часто.
+// Поэтому пауза 3 с между запросами и до двух повторов через 10 с при 503/429 (перегрузка провайдера, а не плохой ответ).
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const results = [];
 for (const [i, q] of QUERIES.entries()) {
+  if (i > 0) await sleep(3000);
   const started = Date.now();
+  let retries = 0;
   let raw = "";
   let parsed = null;
   let error = null;
@@ -46,12 +51,21 @@ for (const [i, q] of QUERIES.entries()) {
     continue;
   }
   try {
-    const res = await fetch("https://api.aistudio.giga.chat/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${process.env.GIGACHAT_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: MODEL, messages: buildMessages(event!.title, pool, q, constraints) }),
-      signal: AbortSignal.timeout(15000),
-    });
+    let res: Response;
+    for (;;) {
+      res = await fetch("https://api.aistudio.giga.chat/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${process.env.GIGACHAT_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: MODEL, messages: buildMessages(event!.title, pool, q, constraints) }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if ((res.status === 503 || res.status === 429) && retries < 2) {
+        retries += 1;
+        await sleep(10000);
+        continue;
+      }
+      break;
+    }
     const body = await res.text();
     if (!res.ok) error = `HTTP ${res.status}: ${body.slice(0, 200)}`;
     else {
@@ -66,8 +80,8 @@ for (const [i, q] of QUERIES.entries()) {
     error = `${(e as Error).name}: ${(e as Error).message} ${String((e as { cause?: unknown }).cause ?? "")}`;
   }
   const ms = Date.now() - started;
-  results.push({ n: i + 1, query: q, ms, error, raw, parsed });
-  console.log(`${i + 1}/10 ${ms} мс ${error ? "ОШИБКА " + error : `мест: ${parsed?.suggestions.length}, отброшено: ${parsed?.dropped}`}`);
+  results.push({ n: i + 1, query: q, ms, retries, error, raw, parsed });
+  console.log(`${i + 1}/10 ${ms} мс${retries ? ` (повторов: ${retries})` : ""} ${error ? "ОШИБКА " + error : `мест: ${parsed?.suggestions.length}, отброшено: ${parsed?.dropped}`}`);
 }
 
 const takenList = seats.filter((s) => s.taken).map((s) => `${s.row}-${s.number}`);
