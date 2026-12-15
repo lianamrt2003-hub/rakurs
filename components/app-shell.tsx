@@ -56,7 +56,7 @@ export function AppShell({ active, children }: { active: Tab; children: ReactNod
               <>
                 {isAnonymous ? (
                   <>
-                    <span className="hidden text-caption text-secondary sm:inline">Гость · без регистрации</span>
+                    <span className="hidden text-caption text-secondary sm:inline">Гость без регистрации</span>
                     <Button asChild variant="ghost" size="sm">
                       <Link href="/login">Войти</Link>
                     </Button>
@@ -64,7 +64,7 @@ export function AppShell({ active, children }: { active: Tab; children: ReactNod
                 ) : (
                   <>
                     <span className="hidden truncate text-caption text-secondary sm:inline">
-                      {profile?.display_name} · {roleLabel(profile?.role)}
+                      {profile?.display_name}, {roleLabel(profile?.role)}
                     </span>
                     <Button type="button" variant="ghost" size="sm" onClick={handleSignOut}>Выйти</Button>
                   </>

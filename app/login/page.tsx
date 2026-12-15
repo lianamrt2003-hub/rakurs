@@ -1,7 +1,7 @@
 import { AppShell } from "@/components/app-shell";
 import { LoginForm, type AuthMode } from "@/components/login-form";
 
-export const metadata = { title: "Вход — Ракурс" };
+export const metadata = { title: "Вход | Ракурс" };
 
 // Разрешаем возврат только на свои страницы (/…), чтобы ссылкой нельзя было увести на чужой сайт.
 function safeNext(value: string | string[] | undefined): string {

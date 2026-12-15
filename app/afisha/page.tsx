@@ -2,7 +2,7 @@ import { AfishaList } from "@/components/afisha-list";
 import { AppShell } from "@/components/app-shell";
 import { forcedState } from "@/lib/demo-state";
 
-export const metadata = { title: "Афиша — Ракурс" };
+export const metadata = { title: "Афиша | Ракурс" };
 
 export default async function AfishaPage({
   searchParams,

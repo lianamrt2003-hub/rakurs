@@ -24,7 +24,7 @@ export function TicketsScreen({ forced, tab, done }: Props) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(
-    done === "booked" ? "Бронь создана — билет ниже." : done === "moved" ? "Место изменено — билет ниже." : null,
+    done === "booked" ? "Бронь создана, билет ниже." : done === "moved" ? "Место изменено, билет ниже." : null,
   );
 
   useEffect(() => {
@@ -53,7 +53,7 @@ export function TicketsScreen({ forced, tab, done }: Props) {
     try {
       await cancelBooking(id);
       setList((rows) => rows.filter((b) => b.id !== id));
-      setNotice("Бронь отменена — место снова свободно.");
+      setNotice("Бронь отменена, место снова свободно.");
     } catch (e) {
       reportError(e, "booking", { action: "cancel" });
       setActionError(bookingErrorMessage(e as { code?: string; message?: string }));
@@ -68,7 +68,7 @@ export function TicketsScreen({ forced, tab, done }: Props) {
       <section aria-label="Нужен вход" className="max-w-xl space-y-4 py-6">
         <h2 className="text-title font-semibold text-ink">Войдите, чтобы увидеть свои билеты</h2>
         <p className="text-body text-secondary">
-          Брони хранятся в вашем аккаунте. После входа они появятся здесь. А забронировать можно и без регистрации — прямо со схемы зала.
+          Брони хранятся в вашем аккаунте. После входа они появятся здесь. А забронировать можно и без регистрации, прямо со схемы зала.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button asChild>
@@ -111,7 +111,7 @@ export function TicketsScreen({ forced, tab, done }: Props) {
         empty={
           tab === "past"
             ? { title: "Прошедших концертов пока нет", text: "Здесь появятся билеты на концерты, которые уже прошли.", action: { label: "К предстоящим", href: "/tickets" } }
-            : { title: "У вас пока нет билетов", text: "Выберите концерт в афише и забронируйте место — билет появится здесь.", action: { label: "Выбрать концерт", href: "/afisha" } }
+            : { title: "У вас пока нет билетов", text: "Выберите концерт в афише и забронируйте место. Билет появится здесь.", action: { label: "Выбрать концерт", href: "/afisha" } }
         }
         error={{
           title: "Не удалось загрузить билеты",

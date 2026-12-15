@@ -82,7 +82,7 @@ export function AdminScreen({ forced }: { forced: DemoState | null }) {
             state={state}
             loadingLabel="Загружаем брони…"
             skeletons={2}
-            empty={{ title: "Концертов пока нет", text: "Добавьте первый концерт в форме справа — он сразу появится в афише.", action: { label: "К афише", href: "/afisha" } }}
+            empty={{ title: "Концертов пока нет", text: "Добавьте первый концерт в форме справа, и он сразу появится в афише.", action: { label: "К афише", href: "/afisha" } }}
             error={{ title: "Не удалось загрузить брони", text: forced ? "Проверьте интернет и попробуйте ещё раз." : errorText, retryHref: forced ? "/admin?state=success" : "/admin" }}
           >
             <ul className="space-y-4">
@@ -91,7 +91,7 @@ export function AdminScreen({ forced }: { forced: DemoState | null }) {
                 return (
                   <li key={ev.id} className="rounded-card border border-line bg-surface p-4">
                     <h3 className="text-body font-semibold text-ink">{ev.title}</h3>
-                    <p className="text-caption text-secondary">{formatEventDate(ev.startsAt)} · броней: {rows.length} из 96</p>
+                    <p className="text-caption text-secondary">{formatEventDate(ev.startsAt)}, броней: {rows.length} из 96</p>
                     {rows.length === 0 ? (
                       <p className="mt-2 text-caption text-secondary">Броней пока нет.</p>
                     ) : (
@@ -99,7 +99,7 @@ export function AdminScreen({ forced }: { forced: DemoState | null }) {
                         {rows.map((b) => (
                           <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-control px-3 py-2">
                             <span className="text-caption text-ink">
-                              Ряд {b.row}, место {b.number} · {formatRub(b.price)} · бронь {formatEventDate(b.createdAt)}
+                              Ряд {b.row}, место {b.number}, {formatRub(b.price)}, бронь {formatEventDate(b.createdAt)}
                             </span>
                             {confirmId === b.id ? (
                               <span className="flex gap-2">
@@ -141,14 +141,14 @@ function EventForm({ onCreated }: { onCreated: () => Promise<void> }) {
 
   function validate(): boolean {
     const e: Partial<Record<keyof Fields, string>> = {};
-    if (!f.title.trim() || f.title.trim().length > 100) e.title = "Название — от 1 до 100 символов.";
-    if (!f.venue.trim() || f.venue.trim().length > 100) e.venue = "Площадка — от 1 до 100 символов.";
+    if (!f.title.trim() || f.title.trim().length > 100) e.title = "Название: от 1 до 100 символов.";
+    if (!f.venue.trim() || f.venue.trim().length > 100) e.venue = "Площадка: от 1 до 100 символов.";
     const when = Date.parse(`${f.startsAt}:00+03:00`);
     if (!f.startsAt || Number.isNaN(when)) e.startsAt = "Укажите дату и время концерта.";
     else if (when <= Date.now()) e.startsAt = "Концерт должен быть в будущем.";
     const price = Number(f.price);
-    if (!Number.isInteger(price) || price < 100 || price > 100000) e.price = "Цена «от» — целое число от 100 до 100 000 ₽.";
-    if (f.description.length > 500) e.description = "Описание — не длиннее 500 символов.";
+    if (!Number.isInteger(price) || price < 100 || price > 100000) e.price = "Цена «от»: целое число от 100 до 100 000 ₽.";
+    if (f.description.length > 500) e.description = "Описание: не длиннее 500 символов.";
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -167,7 +167,7 @@ function EventForm({ onCreated }: { onCreated: () => Promise<void> }) {
         priceFrom: Number(f.price),
         description: f.description.trim(),
       });
-      setDone(`Концерт «${f.title.trim()}» добавлен — он уже в афише.`);
+      setDone(`Концерт «${f.title.trim()}» добавлен и уже есть в афише.`);
       setF(emptyFields);
       await onCreated();
     } catch (e) {
