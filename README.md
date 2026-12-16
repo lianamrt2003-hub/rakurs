@@ -31,6 +31,22 @@ npm run test:e2e
 
 `npm test` — unit-тесты (Vitest), `npm run test:e2e` — сценарий брони, подбор мест и скриншоты экранов (Playwright, сервер на порту 3100, модель не вызывается: `LLM_MODE=fixture`). Для e2e брони в `.env.local` нужны `E2E_EMAIL` и `E2E_PASSWORD` тестового зрителя. CI в GitHub Actions запускает эти проверки на каждый push и pull request.
 
+## Переменные окружения
+
+Значения хранятся только в `.env.local` (он не попадает в git) и в настройках Netlify. Здесь только имена.
+
+| Переменная | Где нужна | Что это |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | сайт, браузер | адрес проекта Supabase |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | сайт, браузер | publishable key Supabase, не секретный |
+| `GIGACHAT_API_KEY` | сервер | секретный ключ GigaChat для подбора мест, без `NEXT_PUBLIC_` |
+| `GIGACHAT_MODEL` | сервер, необязательно | модель GigaChat, по умолчанию `GigaChat-4-37B-A4B` |
+| `LLM_MODE` | тесты | `fixture`: подбор мест работает без вызова модели |
+| `NEXT_PUBLIC_DISABLE_MONITORING` | сайт, необязательно | выключает отправку ошибок в GlitchTip |
+| `E2E_EMAIL`, `E2E_PASSWORD` | e2e-тесты | тестовый зритель |
+| `SECURITY_A_EMAIL`, `SECURITY_A_PASSWORD`, `SECURITY_B_EMAIL`, `SECURITY_B_PASSWORD`, `SECURITY_ORG_EMAIL`, `SECURITY_ORG_PASSWORD` | `scripts/security-check.mjs` | тестовые зрители А и Б и организатор |
+| `CI` | GitHub Actions | ставится автоматически |
+
 ## Где что лежит
 
 - `app/` — страницы: афиша (`/afisha`), концерт (`/events/[id]`), мои билеты (`/tickets`), вход (`/login`), админка (`/admin`); серверный маршрут подбора мест — `app/api/seat-picker/route.ts`.
